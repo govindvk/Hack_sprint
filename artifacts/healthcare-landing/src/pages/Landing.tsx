@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useRoute } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useReminders } from '@/context/ReminderContext';
 import { 
   HeartPulse, 
   Clock, 
@@ -20,6 +21,9 @@ import { Card } from '@/components/ui/card';
 // --- Components ---
 
 const Navbar = () => {
+  const { reminders } = useReminders();
+  const activeCount = reminders.filter(r => r.active).length;
+
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-white/20 bg-white/60 backdrop-blur-xl transition-all">
       <div className="container mx-auto px-4 md:px-8 h-20 flex items-center justify-between">
@@ -35,12 +39,26 @@ const Navbar = () => {
           <a href="#how-it-works" className="hover:text-primary transition-colors">How It Works</a>
           <a href="#families" className="hover:text-primary transition-colors">For Families</a>
           <a href="#caregivers" className="hover:text-primary transition-colors">For Caregivers</a>
+          <Link href="/reminders" className="relative hover:text-primary transition-colors flex items-center gap-1">
+            My Reminders
+            {activeCount > 0 && (
+              <span className="absolute -top-2 -right-4 min-w-[18px] h-[18px] rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center px-1">
+                {activeCount}
+              </span>
+            )}
+          </Link>
         </div>
 
         <div className="flex items-center gap-4">
-          <Button variant="ghost" className="hidden sm:inline-flex text-slate-600 hover:text-slate-900">
-            Log in
-          </Button>
+          <Link href="/reminders">
+            <Button variant="ghost" className="hidden sm:inline-flex text-slate-600 hover:text-slate-900 relative">
+              <BellRing className="w-4 h-4 mr-2" />
+              Reminders
+              {activeCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary" />
+              )}
+            </Button>
+          </Link>
           <Button className="rounded-full px-6 bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/20">
             Get Started Free
           </Button>

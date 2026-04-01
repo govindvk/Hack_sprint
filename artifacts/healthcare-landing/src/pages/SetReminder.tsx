@@ -1,49 +1,60 @@
 import React, { useState } from 'react';
 import { useLocation } from 'wouter';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  HeartPulse,
-  ArrowLeft,
-  Clock,
-  Mic,
-  Bell,
-  Check,
-  Plus,
-  Trash2,
-  Volume2,
-  Repeat
+  HeartPulse, ArrowLeft, Clock, Mic, Bell, Check,
+  Plus, Trash2, Volume2, Calendar, ListChecks
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-
-interface ReminderTime {
-  id: number;
-  hour: string;
-  minute: string;
-  period: 'AM' | 'PM';
-}
+import { useReminders, ReminderTime } from '@/context/ReminderContext';
 
 const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
 
+const DAYS = [
+  { label: 'S', full: 'Sunday', idx: 0 },
+  { label: 'M', full: 'Monday', idx: 1 },
+  { label: 'T', full: 'Tuesday', idx: 2 },
+  { label: 'W', full: 'Wednesday', idx: 3 },
+  { label: 'T', full: 'Thursday', idx: 4 },
+  { label: 'F', full: 'Friday', idx: 5 },
+  { label: 'S', full: 'Saturday', idx: 6 },
+];
+
+type RepeatMode = 'everyday' | 'weekdays' | 'weekends' | 'custom';
+
 export default function SetReminder() {
   const [, navigate] = useLocation();
+  const { addReminder } = useReminders();
 
   const [medicineName, setMedicineName] = useState('');
   const [notes, setNotes] = useState('');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('everyday');
+  const [customDays, setCustomDays] = useState<number[]>([]);
 
   const [times, setTimes] = useState<ReminderTime[]>([
     { id: 1, hour: '08', minute: '00', period: 'AM' }
   ]);
 
+  const resolvedDays = (): number[] => {
+    if (repeatMode === 'everyday') return [];
+    if (repeatMode === 'weekdays') return [1, 2, 3, 4, 5];
+    if (repeatMode === 'weekends') return [0, 6];
+    return customDays;
+  };
+
+  const toggleCustomDay = (idx: number) => {
+    setCustomDays(prev =>
+      prev.includes(idx) ? prev.filter(d => d !== idx) : [...prev, idx]
+    );
+  };
+
   const addTime = () => {
-    setTimes(prev => [
-      ...prev,
-      { id: Date.now(), hour: '12', minute: '00', period: 'PM' }
-    ]);
+    setTimes(prev => [...prev, { id: Date.now(), hour: '12', minute: '00', period: 'PM' }]);
   };
 
   const removeTime = (id: number) => {
@@ -52,18 +63,32 @@ export default function SetReminder() {
   };
 
   const updateTime = (id: number, field: keyof ReminderTime, value: string) => {
-    setTimes(prev =>
-      prev.map(t => (t.id === id ? { ...t, [field]: value } : t))
-    );
+    setTimes(prev => prev.map(t => (t.id === id ? { ...t, [field]: value } : t)));
   };
 
+  const canSave = medicineName.trim() && (repeatMode !== 'custom' || customDays.length > 0);
+
   const handleSave = () => {
-    if (!medicineName.trim()) return;
+    if (!canSave) return;
+    addReminder({
+      medicineName: medicineName.trim(),
+      notes: notes.trim(),
+      times: times.map(({ hour, minute, period }) => ({ hour, minute, period })),
+      days: resolvedDays(),
+      voiceEnabled,
+      pushEnabled,
+      active: true,
+    });
     setSaved(true);
-    setTimeout(() => {
-      navigate('/');
-    }, 1800);
+    setTimeout(() => navigate('/reminders'), 1600);
   };
+
+  const repeatOptions: { label: string; value: RepeatMode; desc: string }[] = [
+    { label: 'Every Day', value: 'everyday', desc: 'Daily, 7 days a week' },
+    { label: 'Weekdays', value: 'weekdays', desc: 'Mon – Fri only' },
+    { label: 'Weekends', value: 'weekends', desc: 'Sat & Sun only' },
+    { label: 'Custom', value: 'custom', desc: 'Pick specific days' },
+  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#f2f6fa] to-white">
@@ -76,43 +101,39 @@ export default function SetReminder() {
             </div>
             <span className="text-xl font-bold tracking-tight text-slate-900">CareAI</span>
           </div>
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-primary transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Home
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate('/reminders')}
+              className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              <ListChecks className="w-4 h-4" />
+              My Reminders
+            </button>
+            <button
+              onClick={() => navigate('/')}
+              className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-primary transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Home
+            </button>
+          </div>
         </div>
       </nav>
 
-      <main className="container mx-auto px-4 md:px-8 py-12 max-w-2xl">
+      <main className="container mx-auto px-4 md:px-8 py-12 max-w-2xl pb-20">
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-10"
-        >
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary font-medium text-sm mb-4">
             <Bell className="w-4 h-4" />
-            <span>Daily Reminder Setup</span>
+            <span>New Reminder</span>
           </div>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">
-            Set Your Medicine Reminder
-          </h1>
-          <p className="text-slate-600">
-            Your reminder will repeat every day at the times you choose. CareAI will read it aloud and listen for your confirmation.
-          </p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Set Your Medicine Reminder</h1>
+          <p className="text-slate-600">CareAI will read your reminder aloud and listen for your confirmation at the scheduled time.</p>
         </motion.div>
 
         <div className="space-y-6">
-          {/* Medicine Name */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.05 }}
-          >
+          {/* Step 1 – Medicine Name */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }}>
             <Card className="p-6 border border-slate-100 shadow-sm rounded-2xl bg-white">
               <h2 className="text-base font-semibold text-slate-800 mb-4 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">1</div>
@@ -135,73 +156,52 @@ export default function SetReminder() {
             </Card>
           </motion.div>
 
-          {/* Time Picker */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
+          {/* Step 2 – Time Picker */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
             <Card className="p-6 border border-slate-100 shadow-sm rounded-2xl bg-white">
               <h2 className="text-base font-semibold text-slate-800 mb-1 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">2</div>
                 Reminder Times
               </h2>
-              <p className="text-xs text-slate-500 mb-5 ml-8">Add one or more times. All times repeat daily.</p>
+              <p className="text-xs text-slate-500 mb-5 ml-8">All times are synced to your system clock.</p>
 
               <div className="space-y-4">
-                {times.map((t, idx) => (
+                {times.map((t) => (
                   <motion.div
                     key={t.id}
                     initial={{ opacity: 0, scale: 0.97 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.2 }}
                     className="flex items-center gap-3 p-4 rounded-xl bg-slate-50 border border-slate-100"
                   >
                     <Clock className="w-5 h-5 text-primary flex-shrink-0" />
-
-                    <div className="flex items-center gap-1 flex-1">
-                      {/* Hour */}
+                    <div className="flex items-center gap-1 flex-1 flex-wrap">
                       <select
                         value={t.hour}
                         onChange={e => updateTime(t.id, 'hour', e.target.value)}
                         className="h-11 w-20 rounded-lg border border-slate-200 bg-white text-slate-900 text-lg font-semibold text-center focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
                       >
-                        {HOURS.map(h => (
-                          <option key={h} value={h}>{h}</option>
-                        ))}
+                        {HOURS.map(h => <option key={h} value={h}>{h}</option>)}
                       </select>
-
-                      <span className="text-2xl font-bold text-slate-400 select-none">:</span>
-
-                      {/* Minute */}
+                      <span className="text-2xl font-bold text-slate-400">:</span>
                       <select
                         value={t.minute}
                         onChange={e => updateTime(t.id, 'minute', e.target.value)}
                         className="h-11 w-20 rounded-lg border border-slate-200 bg-white text-slate-900 text-lg font-semibold text-center focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
                       >
-                        {MINUTES.map(m => (
-                          <option key={m} value={m}>{m}</option>
-                        ))}
+                        {MINUTES.map(m => <option key={m} value={m}>{m}</option>)}
                       </select>
-
-                      {/* AM / PM Toggle */}
                       <div className="flex rounded-lg overflow-hidden border border-slate-200 ml-1">
                         {(['AM', 'PM'] as const).map(p => (
                           <button
                             key={p}
                             onClick={() => updateTime(t.id, 'period', p)}
-                            className={`px-4 h-11 text-sm font-semibold transition-colors ${
-                              t.period === p
-                                ? 'bg-primary text-white'
-                                : 'bg-white text-slate-600 hover:bg-slate-50'
-                            }`}
+                            className={`px-4 h-11 text-sm font-semibold transition-colors ${t.period === p ? 'bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
                           >
                             {p}
                           </button>
                         ))}
                       </div>
                     </div>
-
                     <button
                       onClick={() => removeTime(t.id)}
                       disabled={times.length === 1}
@@ -220,86 +220,115 @@ export default function SetReminder() {
                 <Plus className="w-4 h-4" />
                 Add Another Time
               </button>
-
-              {/* Daily badge */}
-              <div className="mt-5 flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                <Repeat className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <div>
-                  <p className="text-sm font-semibold text-emerald-800">Repeats Every Day</p>
-                  <p className="text-xs text-emerald-600">This reminder is automatically set to daily frequency</p>
-                </div>
-              </div>
             </Card>
           </motion.div>
 
-          {/* Notification Options */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.15 }}
-          >
+          {/* Step 3 – Repeat / Days */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
             <Card className="p-6 border border-slate-100 shadow-sm rounded-2xl bg-white">
               <h2 className="text-base font-semibold text-slate-800 mb-5 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">3</div>
-                Notification Method
+                Repeat Schedule
               </h2>
 
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                {repeatOptions.map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setRepeatMode(opt.value)}
+                    className={`p-3.5 rounded-xl border-2 text-left transition-all ${repeatMode === opt.value ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                  >
+                    <p className={`font-semibold text-sm ${repeatMode === opt.value ? 'text-primary' : 'text-slate-700'}`}>{opt.label}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+
+              <AnimatePresence>
+                {repeatMode === 'custom' && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pt-2">
+                      <p className="text-xs text-slate-500 mb-3 font-medium">Select days:</p>
+                      <div className="flex gap-2 flex-wrap">
+                        {DAYS.map(day => (
+                          <button
+                            key={day.idx}
+                            onClick={() => toggleCustomDay(day.idx)}
+                            title={day.full}
+                            className={`w-10 h-10 rounded-full text-sm font-semibold transition-all border-2 ${
+                              customDays.includes(day.idx)
+                                ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-primary hover:text-primary'
+                            }`}
+                          >
+                            {day.label}
+                          </button>
+                        ))}
+                      </div>
+                      {customDays.length === 0 && (
+                        <p className="text-xs text-red-400 mt-2">Please select at least one day.</p>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Card>
+          </motion.div>
+
+          {/* Step 4 – Notification Method */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
+            <Card className="p-6 border border-slate-100 shadow-sm rounded-2xl bg-white">
+              <h2 className="text-base font-semibold text-slate-800 mb-5 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">4</div>
+                Notification Method
+              </h2>
               <div className="space-y-3">
-                {/* Voice */}
                 <button
                   onClick={() => setVoiceEnabled(v => !v)}
-                  className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
-                    voiceEnabled
-                      ? 'border-primary bg-primary/5'
-                      : 'border-slate-200 bg-white'
-                  }`}
+                  className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${voiceEnabled ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white'}`}
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${voiceEnabled ? 'bg-primary text-white' : 'bg-slate-100 text-slate-400'}`}>
                     <Mic className="w-5 h-5" />
                   </div>
                   <div className="text-left flex-1">
                     <p className={`font-semibold text-sm ${voiceEnabled ? 'text-primary' : 'text-slate-700'}`}>Voice Reminder</p>
-                    <p className="text-xs text-slate-500 mt-0.5">CareAI will speak the time and ask if you've taken your medicine</p>
+                    <p className="text-xs text-slate-500 mt-0.5">CareAI speaks the time and asks if you've taken your medicine</p>
                   </div>
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${voiceEnabled ? 'border-primary bg-primary' : 'border-slate-300'}`}>
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${voiceEnabled ? 'border-primary bg-primary' : 'border-slate-300'}`}>
                     {voiceEnabled && <Check className="w-3 h-3 text-white" />}
                   </div>
                 </button>
 
-                {/* Push */}
                 <button
                   onClick={() => setPushEnabled(v => !v)}
-                  className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
-                    pushEnabled
-                      ? 'border-primary bg-primary/5'
-                      : 'border-slate-200 bg-white'
-                  }`}
+                  className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${pushEnabled ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white'}`}
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${pushEnabled ? 'bg-primary text-white' : 'bg-slate-100 text-slate-400'}`}>
                     <Bell className="w-5 h-5" />
                   </div>
                   <div className="text-left flex-1">
                     <p className={`font-semibold text-sm ${pushEnabled ? 'text-primary' : 'text-slate-700'}`}>Push Notifications</p>
-                    <p className="text-xs text-slate-500 mt-0.5">Escalating push alerts until you confirm — no response left unnoticed</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Escalating alerts until you confirm — no missed dose</p>
                   </div>
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${pushEnabled ? 'border-primary bg-primary' : 'border-slate-300'}`}>
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${pushEnabled ? 'border-primary bg-primary' : 'border-slate-300'}`}>
                     {pushEnabled && <Check className="w-3 h-3 text-white" />}
                   </div>
                 </button>
 
-                {/* Voice read-out preview */}
-                {voiceEnabled && (
+                {voiceEnabled && medicineName.trim() && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
                     className="px-4 py-3 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3"
                   >
                     <Volume2 className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-slate-500 italic leading-relaxed">
-                      {medicineName
-                        ? `CareAI will say: "Good morning, it is ${times[0].hour}:${times[0].minute} ${times[0].period}. Time to take your ${medicineName}. Have you taken your medicine?"`
-                        : 'Enter a medicine name above to preview the voice message.'}
+                      CareAI will say: "Good morning, it is {times[0].hour}:{times[0].minute} {times[0].period}. Time to take your {medicineName}. Have you taken your medicine?"
                     </p>
                   </motion.div>
                 )}
@@ -307,37 +336,37 @@ export default function SetReminder() {
             </Card>
           </motion.div>
 
-          {/* Save Button */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="pb-12"
-          >
+          {/* Save */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }} className="pb-12">
             {saved ? (
               <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="flex flex-col items-center justify-center gap-3 py-6 rounded-2xl bg-emerald-50 border border-emerald-200"
+                className="flex flex-col items-center justify-center gap-3 py-8 rounded-2xl bg-emerald-50 border border-emerald-200"
               >
                 <div className="w-14 h-14 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/30">
                   <Check className="w-7 h-7 text-white" />
                 </div>
                 <p className="font-bold text-emerald-800 text-lg">Reminder Saved!</p>
-                <p className="text-sm text-emerald-600">Redirecting you back to home...</p>
+                <p className="text-sm text-emerald-600">Taking you to your reminders...</p>
               </motion.div>
             ) : (
-              <Button
-                onClick={handleSave}
-                disabled={!medicineName.trim()}
-                className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-base shadow-xl shadow-primary/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-              >
-                Save Daily Reminder
-              </Button>
-            )}
-
-            {!medicineName.trim() && !saved && (
-              <p className="text-center text-xs text-slate-400 mt-3">Please enter a medicine name to continue</p>
+              <>
+                <Button
+                  onClick={handleSave}
+                  disabled={!canSave}
+                  className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-base shadow-xl shadow-primary/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                >
+                  Save Reminder
+                </Button>
+                {!canSave && (
+                  <p className="text-center text-xs text-slate-400 mt-3">
+                    {!medicineName.trim()
+                      ? 'Enter a medicine name to continue'
+                      : 'Select at least one day'}
+                  </p>
+                )}
+              </>
             )}
           </motion.div>
         </div>

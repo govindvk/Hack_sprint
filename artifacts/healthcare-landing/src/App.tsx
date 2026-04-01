@@ -5,6 +5,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import SetReminder from "@/pages/SetReminder";
+import Reminders from "@/pages/Reminders";
+import ReminderAlert from "@/components/ReminderAlert";
+import { ReminderProvider } from "@/context/ReminderContext";
 
 const queryClient = new QueryClient();
 
@@ -13,6 +16,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/set-reminder" component={SetReminder} />
+      <Route path="/reminders" component={Reminders} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -22,10 +26,13 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
+        <ReminderProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <ReminderAlert />
+          <Toaster />
+        </ReminderProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
