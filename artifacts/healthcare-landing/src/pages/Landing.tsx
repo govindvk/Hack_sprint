@@ -13,7 +13,8 @@ import {
   ChevronRight, 
   Star,
   PlayCircle,
-  Plus
+  Plus,
+  Dumbbell
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -46,6 +47,10 @@ const Navbar = () => {
                 {activeCount}
               </span>
             )}
+          </Link>
+          <Link href="/workout" className="hover:text-emerald-600 transition-colors flex items-center gap-1 font-medium text-emerald-700">
+            <Dumbbell className="w-4 h-4" />
+            Basic Workout
           </Link>
         </div>
 
@@ -451,6 +456,79 @@ const Footer = () => {
   );
 };
 
+// --- Workout Banner Section ---
+
+const WorkoutBanner = () => {
+  const [, navigate] = useLocation();
+
+  const highlights = [
+    { label: 'Yoga & Poses', icon: '🧘', desc: '5 senior-friendly asanas' },
+    { label: 'Pranayama', icon: '🌬', desc: '4 breathing techniques' },
+    { label: 'Stretching', icon: '🤸', desc: '4 full-body stretches' },
+    { label: 'Light Movement', icon: '🚶', desc: 'Low-impact daily movement' },
+  ];
+
+  return (
+    <section className="py-24 px-4 bg-gradient-to-br from-emerald-50 to-teal-50">
+      <div className="container mx-auto max-w-5xl">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-12"
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-sm mb-5">
+            <Dumbbell className="w-4 h-4" />
+            No equipment needed
+          </div>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">
+            Basic Workout for 60+
+          </h2>
+          <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+            A gentle daily routine of yoga, breathing exercises, stretching, and light movement — designed to improve strength, balance, and mental calm from the comfort of your home.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+          {highlights.map((h, i) => (
+            <motion.div
+              key={h.label}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08, duration: 0.4 }}
+            >
+              <Card className="p-5 text-center border border-emerald-100 bg-white shadow-sm rounded-2xl">
+                <div className="text-3xl mb-2">{h.icon}</div>
+                <p className="font-bold text-slate-900 text-sm">{h.label}</p>
+                <p className="text-xs text-slate-500 mt-1">{h.desc}</p>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="text-center"
+        >
+          <Button
+            onClick={() => navigate('/workout')}
+            className="h-14 px-10 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-base font-semibold shadow-lg shadow-emerald-200 transition-all"
+          >
+            View Full Workout Guide
+            <ChevronRight className="w-5 h-5 ml-1" />
+          </Button>
+          <p className="text-xs text-slate-400 mt-3">Step-by-step instructions with AI-generated shadow illustrations</p>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
 // --- Page ---
 
 export default function Landing() {
@@ -464,6 +542,7 @@ export default function Landing() {
         <FeaturesGrid />
         <HowItWorks />
         <Testimonials />
+        <WorkoutBanner />
       </main>
       <Footer />
     </div>

@@ -1,0 +1,50 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "RaZrKhkMB0OQsEn_L3ffS"
+uri = "file://artifacts/healthcare-landing/public/workout/mountain-pose.png"
+type = "image"
+title = "mountain pose shadow"
+
+[[generated]]
+id = "Xu1vr3xm0GSpFDShi8iq6"
+uri = "file://artifacts/healthcare-landing/public/workout/tree-pose.png"
+type = "image"
+title = "tree pose shadow"
+
+[[generated]]
+id = "VFyrxJrfrfaBSdZqlBAFr"
+uri = "file://artifacts/healthcare-landing/public/workout/cat-cow-pose.png"
+type = "image"
+title = "cat cow pose shadow"
+
+[[generated]]
+id = "lzmXuUI-l_iqQExigLW9K"
+uri = "file://artifacts/healthcare-landing/public/workout/childs-pose.png"
+type = "image"
+title = "child pose shadow"
+
+[[generated]]
+id = "Uk_WUqncRsi2yItb8cLWR"
+uri = "file://artifacts/healthcare-landing/public/workout/seated-twist.png"
+type = "image"
+title = "seated twist shadow"
+
+[[generated]]
+id = "TX4AdsQ2fZ_LT7b06GZlj"
+uri = "file://artifacts/healthcare-landing/public/workout/pranayama.png"
+type = "image"
+title = "pranayama breathing shadow"
+
+[[generated]]
+id = "uX70iaNU63jW3ikk7KEwj"
+uri = "file://artifacts/healthcare-landing/public/workout/wall-pushup.png"
+type = "image"
+title = "wall pushup shadow"
+
+[[generated]]
+id = "ulCwdlJr0NyyGxqTjhwWi"
+uri = "file://artifacts/healthcare-landing/public/workout/side-stretch.png"
+type = "image"
+title = "side stretch shadow"
