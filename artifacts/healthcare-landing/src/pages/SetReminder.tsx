@@ -328,7 +328,7 @@ export default function SetReminder() {
                   >
                     <Volume2 className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-slate-500 italic leading-relaxed">
-                      CareAI will say: "Good morning, it is {times[0].hour}:{times[0].minute} {times[0].period}. Time to take your {medicineName}. Have you taken your medicine?"
+                      CareAI will say: "It's {times[0].hour}:{times[0].minute} {times[0].period} - time to take {medicineName}. Have you taken your medicine?"
                     </p>
                   </motion.div>
                 )}

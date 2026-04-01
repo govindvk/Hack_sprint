@@ -15,36 +15,82 @@ export default function ReminderAlert() {
       setListening(false);
       setTranscript('');
       setConfirmed(null);
+
+      // Automatically speak and then listen
+      const { reminder, time } = firedReminder;
+      if (reminder.voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // Stop any current speech
+        const now = new Date();
+        const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+        const msg = new SpeechSynthesisUtterance(
+          `It's ${time.hour}:${time.minute} ${time.period} - time to take ${reminder.medicineName}. Have you taken your medicine?`
+        );
+        msg.rate = 0.9;
+        msg.pitch = 1.0;
+        
+        msg.onend = () => {
+          // Small delay before listening to avoid hearing the system's own voice
+          setTimeout(() => {
+            startListening();
+          }, 300);
+        };
+        
+        window.speechSynthesis.speak(msg);
+      }
     }
   }, [firedReminder]);
 
   const startListening = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('Voice recognition is not supported in this browser. Please use the buttons below.');
+      console.warn('Voice recognition is not supported in this browser.');
       return;
     }
+    
+    // Check if we are already listening
+    if (listening) return;
+
     const recognition = new SpeechRecognition();
     recognition.lang = 'en-US';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
+    
     setListening(true);
-    recognition.start();
+    
+    try {
+      recognition.start();
+    } catch (e) {
+      console.error('Speech recognition error:', e);
+      setListening(false);
+      return;
+    }
+
     recognition.onresult = (event: any) => {
       const result = event.results[0][0].transcript.toLowerCase();
       setTranscript(result);
       setListening(false);
-      if (result.includes('yes') || result.includes('took') || result.includes('taken') || result.includes('done')) {
+      
+      if (result.includes('yes') || result.includes('took') || result.includes('taken') || result.includes('done') || result.includes('of course') || result.includes('yeah')) {
         handleConfirm(true);
-      } else if (result.includes('no') || result.includes('not') || result.includes('haven')) {
+      } else if (result.includes('no') || result.includes('not') || result.includes('haven') || result.includes('wait') || result.includes('later')) {
         handleConfirm(false);
       }
     };
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
+
+    recognition.onerror = (event: any) => {
+      console.error('Speech recognition error event:', event.error);
+      setListening(false);
+    };
+    
+    recognition.onend = () => {
+      setListening(false);
+    };
   };
 
   const handleConfirm = (yes: boolean) => {
+    // Prevent multiple calls
+    if (confirmed !== null) return;
+    
     setConfirmed(yes);
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -55,7 +101,7 @@ export default function ReminderAlert() {
       );
       window.speechSynthesis.speak(msg);
     }
-    setTimeout(() => dismissFiredReminder(yes), 2000);
+    setTimeout(() => dismissFiredReminder(yes), 3000);
   };
 
   if (!firedReminder) return null;

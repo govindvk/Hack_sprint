@@ -1,29 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 
-export interface ReminderTime {
-  id: number;
-  hour: string;
-  minute: string;
-  period: 'AM' | 'PM';
-}
-
-export interface SavedReminder {
-  id: string;
-  medicineName: string;
-  notes: string;
-  times: Omit<ReminderTime, 'id'>[];
-  days: number[]; // 0=Sun,1=Mon,...6=Sat. Empty array = every day
-  voiceEnabled: boolean;
-  pushEnabled: boolean;
-  createdAt: string;
-  active: boolean;
-}
-
-export interface FiredReminder {
-  reminder: SavedReminder;
-  time: Omit<ReminderTime, 'id'>;
-  firedAt: string;
-}
+import { ReminderTime, SavedReminder, FiredReminder } from './types';
 
 interface ReminderContextType {
   reminders: SavedReminder[];
@@ -109,16 +86,6 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
               keys: Array.from(firedSetRef.current)
             }));
             setFiredReminder({ reminder: rem, time: t, firedAt: now.toISOString() });
-            // Voice readout
-            if (rem.voiceEnabled && 'speechSynthesis' in window) {
-              const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
-              const msg = new SpeechSynthesisUtterance(
-                `${greeting}. It is ${t.hour}:${t.minute} ${t.period}. Time to take your ${rem.medicineName}. Have you taken your medicine?`
-              );
-              msg.rate = 0.9;
-              msg.pitch = 1.0;
-              window.speechSynthesis.speak(msg);
-            }
             break;
           }
         }
