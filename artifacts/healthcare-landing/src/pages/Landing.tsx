@@ -14,7 +14,13 @@ import {
   Star,
   PlayCircle,
   Plus,
-  Dumbbell
+  Dumbbell,
+  Phone,
+  MapPin,
+  AlertTriangle,
+  Loader2,
+  Navigation,
+  ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -52,6 +58,10 @@ const Navbar = () => {
             <Dumbbell className="w-4 h-4" />
             Basic Workout
           </Link>
+          <a href="#emergency" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold tracking-wide transition-colors shadow-md shadow-red-200">
+            <Phone className="w-3.5 h-3.5 fill-white" />
+            Emergency 108
+          </a>
         </div>
 
         <div className="flex items-center gap-4">
@@ -456,6 +466,260 @@ const Footer = () => {
   );
 };
 
+// --- Emergency Section ---
+
+type LocationState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'found'; lat: number; lng: number; address?: string }
+  | { status: 'error'; message: string };
+
+const EmergencySection = () => {
+  const [location, setLocation] = useState<LocationState>({ status: 'idle' });
+  const [called, setCalled] = useState(false);
+
+  const fetchLocation = () => {
+    if (!navigator.geolocation) {
+      setLocation({ status: 'error', message: 'Geolocation is not supported by your browser.' });
+      return;
+    }
+    setLocation({ status: 'loading' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        setLocation({ status: 'found', lat, lng });
+      },
+      (err) => {
+        setLocation({
+          status: 'error',
+          message:
+            err.code === 1
+              ? 'Location permission denied. Please allow location access and try again.'
+              : 'Could not determine your location. Please try again.',
+        });
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
+  const mapsUrl =
+    location.status === 'found'
+      ? `https://www.google.com/maps/search/ambulance+hospital+near+me/@${location.lat},${location.lng},14z`
+      : null;
+
+  return (
+    <section id="emergency" className="py-20 px-4 bg-gradient-to-br from-red-600 via-red-500 to-rose-600 relative overflow-hidden">
+      {/* Background pulse rings */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+        {[1, 2, 3].map((i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full border-2 border-white/20"
+            initial={{ width: 100, height: 100, opacity: 0.6 }}
+            animate={{ width: 600 + i * 160, height: 600 + i * 160, opacity: 0 }}
+            transition={{ duration: 3, delay: i * 0.9, repeat: Infinity, ease: 'easeOut' }}
+          />
+        ))}
+      </div>
+
+      <div className="container mx-auto max-w-4xl relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-10"
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 text-white font-semibold text-sm mb-6 border border-white/30">
+            <AlertTriangle className="w-4 h-4" />
+            Emergency Service — Available 24/7
+          </div>
+          <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 leading-tight">
+            Emergency Ambulance
+            <span className="block text-red-100">Call 108 — Instantly</span>
+          </h2>
+          <p className="text-red-100 text-lg max-w-xl mx-auto leading-relaxed">
+            In a medical emergency, every second counts. Call 108 to reach the nearest ambulance to your exact location — free of charge, available 24 hours a day.
+          </p>
+        </motion.div>
+
+        {/* Main call card */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+        >
+          <Card className="bg-white rounded-3xl shadow-2xl overflow-hidden border-0">
+            <div className="p-8 md:p-10">
+              <div className="flex flex-col md:flex-row items-center gap-8">
+                {/* Call button */}
+                <div className="flex-shrink-0 text-center">
+                  <motion.a
+                    href="tel:108"
+                    onClick={() => setCalled(true)}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="inline-flex flex-col items-center justify-center w-44 h-44 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-xl shadow-red-300 cursor-pointer transition-colors group"
+                  >
+                    <motion.div
+                      animate={{ scale: [1, 1.12, 1] }}
+                      transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                    >
+                      <Phone className="w-12 h-12 mb-2 fill-white" />
+                    </motion.div>
+                    <span className="text-5xl font-black leading-none">108</span>
+                    <span className="text-xs font-semibold mt-1 opacity-90 tracking-wide">TAP TO CALL</span>
+                  </motion.a>
+                  {called && (
+                    <motion.p
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-3 text-sm text-emerald-600 font-semibold"
+                    >
+                      Dialling 108...
+                    </motion.p>
+                  )}
+                </div>
+
+                {/* Right side info + location */}
+                <div className="flex-1 w-full space-y-5">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-1">Share Your Location</h3>
+                    <p className="text-sm text-slate-500 leading-relaxed">
+                      Allow location access so the dispatcher knows exactly where to send help — even if you cannot speak.
+                    </p>
+                  </div>
+
+                  {/* Location state */}
+                  {location.status === 'idle' && (
+                    <button
+                      onClick={fetchLocation}
+                      className="w-full flex items-center justify-center gap-2 h-12 rounded-xl border-2 border-dashed border-slate-200 text-slate-600 hover:border-red-400 hover:text-red-600 transition-all text-sm font-medium"
+                    >
+                      <Navigation className="w-4 h-4" />
+                      Detect My Location
+                    </button>
+                  )}
+
+                  {location.status === 'loading' && (
+                    <div className="w-full flex items-center justify-center gap-2 h-12 rounded-xl bg-slate-50 text-slate-500 text-sm">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Detecting your location...
+                    </div>
+                  )}
+
+                  {location.status === 'found' && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="space-y-3"
+                    >
+                      <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <MapPin className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-emerald-700 mb-0.5">Location Detected</p>
+                          <p className="text-sm text-slate-700 font-mono">
+                            {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
+                          </p>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Share these coordinates with the operator if asked.
+                          </p>
+                        </div>
+                      </div>
+
+                      {mapsUrl && (
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          Find Nearest Hospital on Maps
+                        </a>
+                      )}
+
+                      <button
+                        onClick={fetchLocation}
+                        className="text-xs text-slate-400 hover:text-slate-600 w-full text-center underline"
+                      >
+                        Refresh location
+                      </button>
+                    </motion.div>
+                  )}
+
+                  {location.status === 'error' && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="space-y-3"
+                    >
+                      <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
+                        <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-amber-800 leading-relaxed">{location.message}</p>
+                      </div>
+                      <button
+                        onClick={fetchLocation}
+                        className="w-full flex items-center justify-center gap-2 h-11 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium transition-colors"
+                      >
+                        <Navigation className="w-4 h-4" />
+                        Try Again
+                      </button>
+                    </motion.div>
+                  )}
+
+                  {/* Quick facts */}
+                  <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                    {[
+                      { label: 'Free Call', sub: 'No charges' },
+                      { label: '24 / 7', sub: 'Always available' },
+                      { label: 'India-wide', sub: 'Pan-India service' },
+                    ].map((f) => (
+                      <div key={f.label} className="text-center">
+                        <p className="font-bold text-slate-900 text-sm">{f.label}</p>
+                        <p className="text-xs text-slate-400">{f.sub}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom strip */}
+            <div className="bg-red-50 border-t border-red-100 px-8 py-3 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />
+              <p className="text-xs text-red-700">
+                <strong>For life-threatening emergencies only.</strong> Misuse of emergency services is a punishable offence.
+              </p>
+            </div>
+          </Card>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
+// --- Floating Emergency Button ---
+
+const FloatingEmergency = () => (
+  <motion.a
+    href="#emergency"
+    initial={{ opacity: 0, x: 40 }}
+    animate={{ opacity: 1, x: 0 }}
+    transition={{ delay: 1.5, duration: 0.4 }}
+    className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-5 h-13 py-3 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold shadow-xl shadow-red-300/60 transition-colors group"
+  >
+    <motion.div
+      animate={{ scale: [1, 1.2, 1] }}
+      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <Phone className="w-5 h-5 fill-white" />
+    </motion.div>
+    <span className="text-sm tracking-wide">Emergency 108</span>
+  </motion.a>
+);
+
 // --- Workout Banner Section ---
 
 const WorkoutBanner = () => {
@@ -537,6 +801,7 @@ export default function Landing() {
       <Navbar />
       <main>
         <HeroSection />
+        <EmergencySection />
         <SmartReminderSection />
         <Stats />
         <FeaturesGrid />
@@ -545,6 +810,7 @@ export default function Landing() {
         <WorkoutBanner />
       </main>
       <Footer />
+      <FloatingEmergency />
     </div>
   );
 }
