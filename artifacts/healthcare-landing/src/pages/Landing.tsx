@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   HeartPulse, 
@@ -11,7 +11,8 @@ import {
   Check, 
   ChevronRight, 
   Star,
-  PlayCircle
+  PlayCircle,
+  Plus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -198,6 +199,16 @@ const SmartReminderSection = () => {
                   <Button variant="outline" className="h-14 rounded-xl border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100 font-medium">
                     Not yet
                   </Button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100">
+                  <Link href="/set-reminder">
+                    <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold shadow-lg shadow-primary/20 flex items-center gap-2">
+                      <Plus className="w-4 h-4" />
+                      Set a Reminder
+                    </Button>
+                  </Link>
+                  <p className="text-xs text-center text-slate-400 mt-2">Schedule daily voice reminders with custom timing</p>
                 </div>
               </div>
             </Card>
