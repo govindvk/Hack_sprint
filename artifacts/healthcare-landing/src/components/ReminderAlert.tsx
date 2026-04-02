@@ -23,10 +23,11 @@ export default function ReminderAlert() {
         const now = new Date();
         const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
         const msg = new SpeechSynthesisUtterance(
-          `It's ${time.hour}:${time.minute} ${time.period} - time to take ${reminder.medicineName}. Have you taken your medicine?`
+          `${greeting}! It's time for your medicine. Please take your ${reminder.medicineName} now.${reminder.notes ? ' ' + reminder.notes + '.' : ''} Have you taken your medicine?`
         );
-        msg.rate = 0.9;
-        msg.pitch = 1.0;
+        msg.rate = 0.85;
+        msg.pitch = 1.05;
+        msg.volume = 1.0;
         
         msg.onend = () => {
           // Small delay before listening to avoid hearing the system's own voice

@@ -58,18 +58,21 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Clock tick + reminder check every 15 seconds
+  // Clock tick + reminder check every 5 seconds for precision
   useEffect(() => {
+    let currentlyFired = false;
+
     const tick = () => {
       const now = new Date();
       setCurrentTime(new Date(now));
+
+      if (currentlyFired) return;
 
       const dayOfWeek = now.getDay();
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
       for (const rem of reminders) {
         if (!rem.active) continue;
-        // Check day
         const dayMatch = rem.days.length === 0 || rem.days.includes(dayOfWeek);
         if (!dayMatch) continue;
 
@@ -79,22 +82,21 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
 
           if (remMinutes === nowMinutes && !firedSetRef.current.has(firedKey)) {
             firedSetRef.current.add(firedKey);
-            // Persist fired keys
+            currentlyFired = true;
             const today = now.toDateString();
             localStorage.setItem(FIRED_KEY, JSON.stringify({
               date: today,
               keys: Array.from(firedSetRef.current)
             }));
             setFiredReminder({ reminder: rem, time: t, firedAt: now.toISOString() });
-            break;
+            return;
           }
         }
-        if (firedReminder) break;
       }
     };
 
     tick();
-    const interval = setInterval(tick, 15000);
+    const interval = setInterval(tick, 5000);
     return () => clearInterval(interval);
   }, [reminders]);
 

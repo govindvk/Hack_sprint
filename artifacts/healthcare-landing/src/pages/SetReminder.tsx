@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   HeartPulse, ArrowLeft, Clock, Mic, Bell, Check,
-  Plus, Trash2, Volume2, Calendar, ListChecks
+  Plus, Trash2, Volume2, Calendar, ListChecks, Play
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -65,6 +65,28 @@ export default function SetReminder() {
   const updateTime = (id: number, field: keyof ReminderTime, value: string) => {
     setTimes(prev => prev.map(t => (t.id === id ? { ...t, [field]: value } : t)));
   };
+
+  const [previewing, setPreviewing] = useState(false);
+
+  const previewVoice = useCallback(() => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const now = new Date();
+    const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+    const name = medicineName.trim() || 'your medicine';
+    const t = times[0];
+    const noteText = notes.trim() ? ' ' + notes.trim() + '.' : '';
+    const utterance = new SpeechSynthesisUtterance(
+      `${greeting}! It's time for your medicine. Please take your ${name} now.${noteText} Have you taken your medicine?`
+    );
+    utterance.rate = 0.85;
+    utterance.pitch = 1.05;
+    utterance.volume = 1.0;
+    setPreviewing(true);
+    utterance.onend = () => setPreviewing(false);
+    utterance.onerror = () => setPreviewing(false);
+    window.speechSynthesis.speak(utterance);
+  }, [medicineName, notes, times]);
 
   const canSave = medicineName.trim() && (repeatMode !== 'custom' || customDays.length > 0);
 
@@ -320,16 +342,36 @@ export default function SetReminder() {
                   </div>
                 </button>
 
-                {voiceEnabled && medicineName.trim() && (
+                {voiceEnabled && (
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="px-4 py-3 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3"
+                    className="px-4 py-3 bg-slate-50 rounded-xl border border-slate-100 space-y-3"
                   >
-                    <Volume2 className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-slate-500 italic leading-relaxed">
-                      CareAI will say: "It's {times[0].hour}:{times[0].minute} {times[0].period} - time to take {medicineName}. Have you taken your medicine?"
-                    </p>
+                    <div className="flex items-start gap-3">
+                      <Volume2 className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-xs text-slate-500 italic leading-relaxed">
+                        CareAI will say: "Good morning! It's time for your medicine. Please take your {medicineName.trim() || 'medicine'} now. Have you taken your medicine?"
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={previewVoice}
+                      disabled={previewing}
+                      className="w-full flex items-center justify-center gap-2 h-9 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {previewing ? (
+                        <>
+                          <Volume2 className="w-3.5 h-3.5 animate-pulse" />
+                          Speaking...
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5" />
+                          Preview Voice Alert
+                        </>
+                      )}
+                    </button>
                   </motion.div>
                 )}
               </div>
