@@ -20,7 +20,8 @@ import {
   AlertTriangle,
   Loader2,
   Navigation,
-  ExternalLink
+  ExternalLink,
+  Car
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -57,6 +58,10 @@ const Navbar = () => {
           <Link href="/workout" className="hover:text-emerald-600 transition-colors flex items-center gap-1 font-medium text-emerald-700">
             <Dumbbell className="w-4 h-4" />
             Basic Workout
+          </Link>
+          <Link href="/cab-booking" className="hover:text-amber-600 transition-colors flex items-center gap-1 font-medium text-amber-700">
+            <Car className="w-4 h-4" />
+            Book a Cab
           </Link>
           <a href="#emergency" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold tracking-wide transition-colors shadow-md shadow-red-200">
             <Phone className="w-3.5 h-3.5 fill-white" />
@@ -255,10 +260,11 @@ const SmartReminderSection = () => {
 
 const FeaturesGrid = () => {
   const features = [
-    { icon: <ShieldCheck className="w-6 h-6" />, title: "Safety Monitoring", desc: "Passive monitoring that respects privacy while ensuring safety." },
-    { icon: <Activity className="w-6 h-6" />, title: "Wellness Check-ins", desc: "Daily conversational check-ins to monitor mood and well-being." },
-    { icon: <BellRing className="w-6 h-6" />, title: "Fall Detection", desc: "Integration with smart devices to instantly detect and alert for falls." },
-    { icon: <PhoneCall className="w-6 h-6" />, title: "Emergency SOS", desc: "One-command emergency escalation to family and services." }
+    { icon: <ShieldCheck className="w-6 h-6" />, title: "Safety Monitoring", desc: "Passive monitoring that respects privacy while ensuring safety.", link: null },
+    { icon: <Activity className="w-6 h-6" />, title: "Wellness Check-ins", desc: "Daily conversational check-ins to monitor mood and well-being.", link: null },
+    { icon: <BellRing className="w-6 h-6" />, title: "Fall Detection", desc: "Integration with smart devices to instantly detect and alert for falls.", link: null },
+    { icon: <PhoneCall className="w-6 h-6" />, title: "Emergency SOS", desc: "One-command emergency escalation to family and services.", link: null },
+    { icon: <Car className="w-6 h-6" />, title: "Voice Cab Booking", desc: "Just say your pickup and destination — CareAI books a ride and reads fares aloud.", link: "/cab-booking", linkLabel: "Book a Cab" },
   ];
 
   return (
@@ -269,7 +275,7 @@ const FeaturesGrid = () => {
           <p className="text-lg text-slate-600">A comprehensive suite of tools designed to support independent living safely.</p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {features.map((f, i) => (
             <motion.div
               key={i}
@@ -278,12 +284,18 @@ const FeaturesGrid = () => {
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
             >
-              <Card className="p-6 h-full border-none shadow-sm hover:shadow-md transition-shadow bg-white">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-6">
+              <Card className="p-6 h-full border-none shadow-sm hover:shadow-md transition-shadow bg-white flex flex-col">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 ${f.link ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'}`}>
                   {f.icon}
                 </div>
                 <h3 className="font-semibold text-lg text-slate-900 mb-2">{f.title}</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">{f.desc}</p>
+                <p className="text-slate-600 text-sm leading-relaxed flex-1">{f.desc}</p>
+                {f.link && (
+                  <Link href={f.link} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 hover:text-amber-800 transition-colors">
+                    {f.linkLabel}
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                )}
               </Card>
             </motion.div>
           ))}

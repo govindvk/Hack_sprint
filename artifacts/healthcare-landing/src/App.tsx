@@ -7,6 +7,7 @@ import Landing from "@/pages/Landing";
 import SetReminder from "@/pages/SetReminder";
 import Reminders from "@/pages/Reminders";
 import Workout from "@/pages/Workout";
+import CabBooking from "@/pages/CabBooking";
 import ReminderAlert from "@/components/ReminderAlert";
 import { ReminderProvider } from "@/context/ReminderContext";
 
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/set-reminder" component={SetReminder} />
       <Route path="/reminders" component={Reminders} />
       <Route path="/workout" component={Workout} />
+      <Route path="/cab-booking" component={CabBooking} />
       <Route component={NotFound} />
     </Switch>
   );
