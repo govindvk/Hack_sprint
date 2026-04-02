@@ -9,6 +9,7 @@ import Reminders from "@/pages/Reminders";
 import Workout from "@/pages/Workout";
 import CabBooking from "@/pages/CabBooking";
 import ReminderAlert from "@/components/ReminderAlert";
+import WakeWordListener from "@/components/WakeWordListener";
 import { ReminderProvider } from "@/context/ReminderContext";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ function App() {
             <Router />
           </WouterRouter>
           <ReminderAlert />
+          <WakeWordListener />
           <Toaster />
         </ReminderProvider>
       </TooltipProvider>
